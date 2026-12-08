@@ -1,0 +1,18 @@
+/* The brand's form controls over the forms plugin's defaults. Unlayered on purpose, so they beat the plugin's own rules. */
+
+/* The forms plugin's focus ring and checked colour are blue; the system's are slate blue. */
+:is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { box-shadow: none; outline: 2px solid var(--color-focus); outline-offset: 1px; }
+:is(input[type="checkbox"], input[type="radio"]) { color: var(--color-link); border-color: var(--color-rule-2); }
+:is(input[type="checkbox"], input[type="radio"]):focus { box-shadow: none; outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* An unchecked box takes the surface it sits on, not the plugin's white. */
+:is(input[type="checkbox"], input[type="radio"]):not(:checked) { background-color: var(--color-paper-2); }
+
+/* A field's edge must be 3:1 against what it sits on; the plugin's own gray is not. */
+:is(input:not([type="hidden"]), select, textarea) { border-color: var(--color-control); }
+
+/* A field takes the surface it sits on (its edge holds 3:1) and the page's ink, so it also reads in dark mode. */
+:is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea):not(:disabled) { background-color: var(--color-field); color: var(--color-ink); }
+
+/* Fields are 12 px round (buttons and the menu are 10). */
+:is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea) { border-radius: var(--radius-field); }

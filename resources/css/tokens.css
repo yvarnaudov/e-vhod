@@ -1,0 +1,83 @@
+/* еВход — design system "Indigo" v1 (docs/design-system.md). Light tokens; dark.css re-derives them for the dark theme.
+   Role names are kept from the app's earlier palette so components do not change: paper = page background (bg), paper-2 = cards and the
+   sidebar (surface), paper-3 = hover / quiet fill (surface2), accent = the one brand colour, link and primary = the accent on white.
+   Tailwind's own text-* and ease-* names are left alone. */
+@theme static {
+    /* surfaces */
+    --color-paper: #f6f7fb; /* bg */
+    --color-paper-2: #ffffff; /* surface: cards, sidebar, fields */
+    --color-paper-3: #f1f2f8; /* surface2: list icons, neutral pills, hover */
+    --color-field: #ffffff; /* the fill of a field: the surface it sits on */
+
+    /* ink */
+    --color-ink: #14172b; /* text */
+    --color-ink-2: #3a4058; /* text2 */
+    --color-muted: #5a6078; /* textMuted */
+
+    /* lines */
+    --color-rule: #e4e7ef; /* border: frames and dividers */
+    --color-rule-2: #d3d7e4; /* derived: the edge of a neutral button, a little darker than border */
+    --color-control: #7c8299; /* derived: the edge of a field, 3:1 against its surface (WCAG 1.4.11) */
+
+    /* accent: buttons, the current place in the menu, links, focus */
+    --color-accent: #4540c9;
+    --color-accent-tint-1: #f2f2fb; /* banners, the fill of an information message */
+    --color-accent-tint-2: #ececfa; /* the current menu item */
+    --color-accent-tint: #e5e4f7; /* accentTint3: avatars */
+    --color-accent-tint-4: #d2d1f2; /* the frame of an information banner */
+    --color-accent-ink: #ffffff; /* text on an accent fill */
+    --color-link: #4540c9;
+    --color-primary: #4540c9;
+    --color-primary-hover: #2f2b9e;
+    --color-on-primary: #ffffff;
+    --color-focus: #4540c9;
+    /* the mark of the system (the house tile) */
+    --color-brand: #4540c9; /* the app icon's plate: the same in light and dark, so the mark never changes */
+    --color-on-brand: #ffffff;
+    --color-brand-hi: #ffc56b; /* the two lines of the mark */
+    --color-scrim: #000000;
+
+    /* state: red only for overdue, green only for "all is well", amber only for "needs attention" */
+    --color-danger: #c2371f; /* bars and dots */
+    --color-error: #a82a14; /* amounts and text (dangerText), and the fill of a counter */
+    --color-on-error: #ffffff;
+    --color-error-tint: color-mix(in oklab, #c2371f, #ffffff 90%); /* derived */
+    --color-warn-ink: #93370d;
+    --color-warn-tint: #fef0c7;
+    --color-success-ink: #05603a;
+    --color-success-tint: color-mix(in oklab, #05603a, #ffffff 90%); /* derived */
+
+    /* faces: Inter for text, Manrope for titles and amounts (Cyrillic), JetBrains Mono for codes and identifiers */
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Manrope', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* shapes: buttons and menu 10, fields 12 (--radius-field), banners 14 (--radius-banner), cards 16 */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-card: 16px;
+    --radius-pill: 999px;
+    /* Tailwind writes a shadow's colours into the utility itself, so the shades are variables (below) that dark.css can change. */
+    --shadow-panel: 0 1px 2px var(--panel-shade), 0 0 0 1px var(--color-rule);
+    /* The top bar once the page has scrolled under it: a hairline and a soft shade below. */
+    --shadow-bar: 0 1px 0 var(--color-rule), 0 6px 16px -10px var(--bar-shade);
+}
+
+:root {
+    color-scheme: light;
+    --panel-shade: rgb(20 23 43 / 0.04);
+    --bar-shade: rgb(20 23 43 / 0.18);
+    --radius-field: 12px;
+    --radius-banner: 14px;
+    --rule-hair: 1px;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-micro: 120ms;
+    --dur-short: 220ms;
+    --tracking-display: -0.02em;
+    --sidebar-width: 16.5rem;
+    --z-sticky: 200;
+    --z-sticky-nav: 300;
+    --z-modal: 400;
+}

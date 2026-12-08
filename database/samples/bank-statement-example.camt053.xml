@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>STMT0001</MsgId><CreDtTm>2026-03-06T18:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>1</Id>
+      <Acct><Id><IBAN>BG80BNBG96611020345678</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Ntry>
+        <NtryRef>TX-100231</NtryRef>
+        <Amt Ccy="EUR">25.00</Amt>
+        <CdtDrtInd>CRDT</CdtDrtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-03-05</Dt></BookgDt>
+        <ValDt><Dt>2026-03-05</Dt></ValDt>
+        <NtryDtls><TxDtls>
+          <RltdPties><Dbtr><Nm>Иван Петров</Nm></Dbtr><DbtrAcct><Id><IBAN>BG18RZBB91550123456789</IBAN></Id></DbtrAcct></RltdPties>
+          <RmtInf><Ustrd>Ап. 12 вх. А такса 2026-03</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>TX-100245</NtryRef>
+        <Amt Ccy="EUR">180.00</Amt>
+        <CdtDrtInd>DBIT</CdtDrtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-03-06</Dt></BookgDt>
+        <NtryDtls><TxDtls>
+          <RltdPties><Cdtr><Nm>Асансьори ЕООД</Nm></Cdtr><CdtrAcct><Id><IBAN>BG18RZBB91550123456789</IBAN></Id></CdtrAcct></RltdPties>
+          <RmtInf><Ustrd>Поддръжка асансьор 02/2026</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

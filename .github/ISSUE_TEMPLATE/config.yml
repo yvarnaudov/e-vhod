@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Проблем със сигурността / Security issue
+    url: https://github.com/yvarnaudov/e-vhod/security/advisories/new
+    about: Съобщете поверително, не в публичен issue.

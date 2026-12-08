@@ -1,0 +1,118 @@
+# Production stack. Everything it reads comes from deploy/.env, which deploy/make-env.sh writes (it is never committed).
+name: evhod
+
+x-app: &app
+    image: ${APP_IMAGE:-evhod:latest}
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+        # Documents and expense invoices. Shared by every role that writes files.
+        - storage:/app/storage/app
+    depends_on:
+        mysql:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+
+services:
+    # The public entry: the host port goes to the TLS proxy (Nginx Proxy Manager) in front of it.
+    nginx:
+        image: ${NGINX_IMAGE:-evhod-nginx:latest}
+        build:
+            context: ../
+            dockerfile: deploy/app/Dockerfile
+            target: nginx
+            args: &vite
+                VITE_APP_NAME: ${APP_NAME}
+        ports:
+            - "${APP_PORT:-8087}:80"
+        restart: unless-stopped
+        depends_on:
+            app:
+                condition: service_healthy
+        # A file nginx serves itself: says nginx answers, without depending on the app (which has its own check).
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/robots.txt"]
+            interval: 10s
+            retries: 6
+            timeout: 5s
+
+    app:
+        <<: *app
+        build:
+            context: ../
+            dockerfile: deploy/app/Dockerfile
+            target: app
+            args: *vite
+        mem_limit: 768m
+        environment:
+            PHP_CLI_SERVER_WORKERS: 8
+        # The site's own address points at this server (Nginx Proxy Manager on 443), not at the public IP: behind a router without
+        # NAT loopback the app could not reach itself, and the ePay connection check ("Проверка на връзката") would hang.
+        extra_hosts:
+            - "${APP_DOMAIN:?APP_DOMAIN is required}:host-gateway"
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+            interval: 10s
+            retries: 6
+            timeout: 5s
+
+    # Mail, notifications (web push) and search indexing. The container is replaced on every deploy, so it never runs old code.
+    queue:
+        <<: *app
+        command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+        mem_limit: 512m
+        stop_grace_period: 60s
+        # The worker process is there (`queue:work` exits by itself when it fails, and Docker then restarts it).
+        healthcheck:
+            test: ["CMD-SHELL", "pgrep -f 'artisan queue:work' > /dev/null"]
+            interval: 30s
+            start_period: 30s
+            retries: 3
+            timeout: 5s
+
+    # Cron, in a container: monthly charges, reminders, scheduled announcements, data retention (routes/console.php).
+    scheduler:
+        <<: *app
+        command: ["php", "artisan", "schedule:work"]
+        mem_limit: 256m
+        healthcheck:
+            test: ["CMD-SHELL", "pgrep -f 'artisan schedule:work' > /dev/null"]
+            interval: 30s
+            start_period: 30s
+            retries: 3
+            timeout: 5s
+
+    mysql:
+        image: mysql:8.4
+        environment:
+            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+            MYSQL_DATABASE: ${DB_DATABASE}
+            MYSQL_USER: ${DB_USERNAME}
+            MYSQL_PASSWORD: ${DB_PASSWORD}
+        volumes:
+            - mysql:/var/lib/mysql
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+            interval: 10s
+            start_period: 30s
+            retries: 6
+            timeout: 5s
+
+    redis:
+        image: redis:7-alpine
+        command: ["redis-server", "--appendonly", "yes"]
+        volumes:
+            - redis:/data
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 10s
+            retries: 6
+            timeout: 5s
+
+volumes:
+    mysql:
+    redis:
+    storage:

@@ -1,0 +1,87 @@
+/* Dark mode: one token set, from the design system's dark palette (docs/design-system.md), never an inversion. Written twice on
+   purpose: an explicit choice ([data-mode="dark"]) and the OS preference when no choice is stored. Imported unlayered so it wins over
+   Tailwind's theme layer. The accent is lighter and the text on it dark. */
+:root[data-mode="dark"] {
+    --color-paper: #0e1020; /* bg */
+    --color-paper-2: #161a2e; /* surface */
+    --color-paper-3: #1f2440; /* surface2 */
+    --color-field: #161a2e;
+    --color-ink: #eceef8;
+    --color-ink-2: #c3c8e0;
+    --color-muted: #a3a9c4;
+    --color-rule: #2a3050;
+    --color-rule-2: #353c60; /* derived */
+    --color-control: #6f7699; /* derived: 3:1 against the surface */
+    --color-accent: #8f8bf5;
+    --color-accent-tint-1: #212440;
+    --color-accent-tint-2: #272a4a;
+    --color-accent-tint: #272a4a;
+    --color-accent-tint-4: #3a3c6a;
+    --color-accent-ink: #0e1020; /* dark text on the light accent: white gives about 3:1 */
+    --color-focus: #8f8bf5;
+    --color-link: #8f8bf5;
+    --color-primary: #8f8bf5;
+    --color-primary-hover: #b3b0fa;
+    --color-on-primary: #0e1020;
+    --color-brand: #4540c9;
+    --color-on-brand: #ffffff;
+    --color-danger: #f2705a;
+    --color-error: #ff9b85;
+    --color-on-error: #0e1020;
+    --color-error-tint: color-mix(in oklab, #f2705a, #161a2e 86%); /* derived */
+    --color-warn-ink: #ffd58a;
+    --color-warn-tint: #3a2a0a;
+    --color-success-ink: #5fd8a8;
+    --color-success-tint: color-mix(in oklab, #5fd8a8, #161a2e 88%); /* derived */
+    --panel-shade: rgb(0 0 0 / 0.3);
+    --bar-shade: rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-mode]) {
+        --color-paper: #0e1020; /* bg */
+        --color-paper-2: #161a2e; /* surface */
+        --color-paper-3: #1f2440; /* surface2 */
+        --color-field: #161a2e;
+        --color-ink: #eceef8;
+        --color-ink-2: #c3c8e0;
+        --color-muted: #a3a9c4;
+        --color-rule: #2a3050;
+        --color-rule-2: #353c60; /* derived */
+        --color-control: #6f7699; /* derived: 3:1 against the surface */
+        --color-accent: #8f8bf5;
+        --color-accent-tint-1: #212440;
+        --color-accent-tint-2: #272a4a;
+        --color-accent-tint: #272a4a;
+        --color-accent-tint-4: #3a3c6a;
+        --color-accent-ink: #0e1020; /* dark text on the light accent: white gives about 3:1 */
+        --color-focus: #8f8bf5;
+        --color-link: #8f8bf5;
+        --color-primary: #8f8bf5;
+        --color-primary-hover: #b3b0fa;
+        --color-on-primary: #0e1020;
+        --color-brand: #4540c9;
+        --color-on-brand: #ffffff;
+        --color-danger: #f2705a;
+        --color-error: #ff9b85;
+        --color-on-error: #0e1020;
+        --color-error-tint: color-mix(in oklab, #f2705a, #161a2e 86%); /* derived */
+        --color-warn-ink: #ffd58a;
+        --color-warn-tint: #3a2a0a;
+        --color-success-ink: #5fd8a8;
+        --color-success-tint: color-mix(in oklab, #5fd8a8, #161a2e 88%); /* derived */
+        --panel-shade: rgb(0 0 0 / 0.3);
+        --bar-shade: rgb(0 0 0 / 0.6);
+        color-scheme: dark;
+    }
+}
+
+/* The landing page's screenshots (ThemedImage.vue): the light one, or the dark one in dark mode. */
+.shot-dark { display: none; }
+:root[data-mode="dark"] .shot-light { display: none; }
+:root[data-mode="dark"] .shot-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-mode]) .shot-light { display: none; }
+    :root:not([data-mode]) .shot-dark { display: block; }
+}

@@ -1,0 +1,10 @@
+/* еВход — Индиго: tokens in tokens.css (light) and dark.css, the written system in docs/design-system.md. */
+@import 'tailwindcss';
+@import './tokens.css';
+@import './base.css' layer(base);
+@import './forms.css';
+@import './dark.css';
+@plugin '@tailwindcss/forms';
+
+@source '../views';
+@source '../js';

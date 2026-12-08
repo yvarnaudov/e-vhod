@@ -1,0 +1,7 @@
+# False positives of gitleaks (checked by hand). One Fingerprint per line, as gitleaks prints it.
+# Used by scripts/publish-public.sh. A line number changes when the file is edited: then gitleaks shows the new fingerprint.
+
+# Vue attribute `:impersonating="…"`, not a key
+resources/js/Pages/Profile/Edit.vue:generic-api-key:36
+# Public AAGUID of Google Password Manager (also marked gitleaks:allow on its line)
+tests/Concerns/SoftwareAuthenticator.php:generic-api-key:14
