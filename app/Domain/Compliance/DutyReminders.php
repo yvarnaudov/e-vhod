@@ -26,7 +26,9 @@ use Illuminate\Support\Str;
  *  - a professional manager's contract ends (up to two years; a new manager is chosen up to three months before, otherwise it is extended by up to
  *    three months, чл. 19, ал. 8–9);
  *  - the assembly was not held for a year (чл. 12, ал. 1; after a year any owner may convene it, ал. 5);
- *  - the technical passport: the assembly decides on its measures within 3 months of its issue, and each measure has a deadline (чл. 53).
+ *  - the technical passport: the assembly decides on its measures within 3 months of its issue, and each measure has a deadline (чл. 53);
+ *  - the register of the етажна собственост: the municipality is told within a month of the election of the board and within 14 days of a change
+ *    (чл. 47е; a fine for the chairman, чл. 56). Reminded when it starts, a week before and once it is late (BoardRegistration has the dates).
  * Each is reminded about once per date it falls on (the marker is the date), and shown on the dashboard for as long as it is near.
  */
 final class DutyReminders
@@ -38,6 +40,14 @@ final class DutyReminders
     public const ASSEMBLY = 'assembly';
 
     public const PASSPORT = 'passport';
+
+    public const REGISTRY = 'registry';
+
+    /** Days before the registry deadline of the second reminder. */
+    public const REGISTRY_SOON_DAYS = 7;
+
+    /** Days after the registry deadline it stays on the dashboard. */
+    public const REGISTRY_LATE_DAYS = 90;
 
     /** Days before a passport deadline (the decision of the assembly, or a measure) that it starts to be shown and reminded of. */
     public const PASSPORT_LEAD_DAYS = 30;
@@ -155,6 +165,31 @@ final class DutyReminders
                     'mark' => fn () => $measure->forceFill(['reminded_for' => $end])->saveQuietly(), 'reminded' => $measure->reminded_for?->toDateString() === $end->toDateString(),
                 ];
             }
+        }
+
+        // 5. The register: the first entry after the election, or a change after the entry.
+        foreach ($buildings as $building) {
+            $registration = BoardRegistration::for($building, $today);
+            $deadline = $registration['deadline'];
+
+            if ($deadline === null || $deadline->lt($today->subDays(self::REGISTRY_LATE_DAYS))) {
+                continue;
+            }
+
+            $deadline = CarbonImmutable::instance($deadline);
+            $late = $deadline->lt($today);
+            $change = $registration['deadline_kind'] === BoardRegistration::DEADLINE_CHANGE;
+            $since = $change ? $registration['changed_on']->format('d.m.Y') : $registration['election']?->scheduled_at->format('d.m.Y');
+            // The stage it is at names the reminder: from the start (the deadline itself), the last week (a week before), late (the day after).
+            $stage = $late ? $deadline->addDay() : ($deadline->subDays(self::REGISTRY_SOON_DAYS)->lte($today) ? $deadline->subDays(self::REGISTRY_SOON_DAYS) : $deadline);
+
+            $items[] = [
+                'kind' => self::REGISTRY, 'building' => $building, 'date' => $deadline,
+                'key' => ($change ? 'registry_change' : 'registry').($late ? '_overdue' : ''),
+                'params' => ['date' => $deadline->format('d.m.Y'), 'days' => max(0, (int) $today->diffInDays($deadline)), 'since' => $since],
+                'mark' => fn () => $building->forceFill(['registry_reminded_for' => $stage])->saveQuietly(),
+                'reminded' => $building->registry_reminded_for?->toDateString() === $stage->toDateString(),
+            ];
         }
 
         usort($items, fn ($a, $b) => $a['date'] <=> $b['date']);

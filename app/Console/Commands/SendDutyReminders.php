@@ -12,7 +12,7 @@ class SendDutyReminders extends Command
 {
     protected $signature = 'duties:remind {--tenant= : Only this tenant slug}';
 
-    protected $description = 'Remind those who manage assemblies of the deadlines ЗУЕС puts on the board (mandates, a manager contract, the yearly assembly)';
+    protected $description = 'Remind those who manage assemblies of the deadlines ЗУЕС puts on the board (mandates, a manager contract, the yearly assembly, the register)';
 
     public function handle(DutyReminders $reminders, CurrentTenant $current): int
     {

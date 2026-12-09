@@ -53,7 +53,7 @@ class BuildingController extends Controller
                     'manager_contract_ends_on' => $building->managerContractEndsOn()?->toDateString(),
                     'registry_submitted_on' => $building->registry_submitted_on?->toDateString(), 'registry_submitted_no' => $building->registry_submitted_no,
                     'state' => $r['state'], 'missing' => $r['missing'],
-                    'deadline' => $r['deadline']?->format('d.m.Y'), 'deadline_late' => $r['deadline'] !== null && $r['deadline']->lt(today()),
+                    'deadline' => $r['deadline']?->format('d.m.Y'), 'deadline_late' => $r['deadline'] !== null && $r['deadline']->lt(today()), 'deadline_kind' => $r['deadline_kind'],
                     // The meeting whose protocol goes to the municipality (closed), or the one being made ready for it.
                     'election' => $r['election'] ? ['id' => $r['election']->id, 'date' => $r['election']->scheduled_at->format('d.m.Y')] : null,
                     'planned' => ($p = BoardRegistration::planned($building)) ? ['id' => $p->id, 'date' => $p->scheduled_at->format('d.m.Y'), 'status_label' => $p->status->label()] : null,

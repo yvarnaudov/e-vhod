@@ -50,7 +50,10 @@ const helpButton = 'inline-flex size-8 shrink-0 items-center justify-center roun
                 <button type="button" :class="helpButton" :aria-expanded="!!help.intro" aria-controls="rg-help-intro" :aria-label="t('buildings.registry_help_how')" @click="toggle('intro')">?</button>
             </div>
             <p v-if="help.intro" id="rg-help-intro" :class="hint">{{ t('buildings.registry_intro') }}</p>
-            <p v-if="details.registry.state === 'changed'" class="mt-3 rounded-md bg-warn-tint px-3 py-2 text-sm font-medium text-warn-ink" role="status">{{ t('buildings.registry_state_changed') }}</p>
+            <p v-if="details.registry.state === 'changed'" class="mt-3 rounded-md bg-warn-tint px-3 py-2 text-sm font-medium text-warn-ink" role="status">
+                {{ t('buildings.registry_state_changed') }}
+                <template v-if="details.registry.deadline_kind === 'change'"> {{ t(details.registry.deadline_late ? 'buildings.registry_change_deadline_late' : 'buildings.registry_change_deadline', { date: details.registry.deadline }) }}</template>
+            </p>
 
             <div class="mt-4">
                 <!-- The data the municipality asks for. -->
@@ -135,7 +138,7 @@ const helpButton = 'inline-flex size-8 shrink-0 items-center justify-center roun
                         </span>
                     </div>
                     <p :class="hint">{{ t('buildings.registry_step_package_hint') }}</p>
-                    <p v-if="details.registry.deadline" class="mt-1 text-[0.8125rem] font-medium" :class="details.registry.deadline_late ? 'text-error' : 'text-ink'">{{ t(details.registry.deadline_late ? 'buildings.registry_deadline_late' : 'buildings.registry_deadline', { date: details.registry.deadline }) }}</p>
+                    <p v-if="details.registry.deadline && details.registry.deadline_kind !== 'change'" class="mt-1 text-[0.8125rem] font-medium" :class="details.registry.deadline_late ? 'text-error' : 'text-ink'">{{ t(details.registry.deadline_late ? 'buildings.registry_deadline_late' : 'buildings.registry_deadline', { date: details.registry.deadline }) }}</p>
                     <div class="mt-3 grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
                         <!-- Printed from what is saved, not from the draft. -->
                         <a :href="route('tenant.buildings.registry.package', { building: building.id })" target="_blank" rel="noopener" :class="primaryAction">{{ t('buildings.registry_package') }}</a>

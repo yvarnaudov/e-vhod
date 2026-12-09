@@ -3,6 +3,7 @@
 namespace Tests\Feature\Tenancy;
 
 use App\Domain\Compliance\DutyReminders;
+use App\Enums\AssemblyTemplate;
 use App\Enums\OfficerPosition;
 use App\Enums\SystemRole;
 use App\Models\Assembly;
@@ -13,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
 use App\Notifications\DutyReminderNotification;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -21,7 +23,7 @@ use Tests\Concerns\CreatesTenants;
 use Tests\Concerns\SavesBuildings;
 use Tests\TestCase;
 
-/** The deadlines ЗУЕС puts on the board: mandates (чл. 19, ал. 2; чл. 23, т. 12а), a professional manager's contract (чл. 19, ал. 8–9), the yearly assembly (чл. 12). */
+/** The deadlines ЗУЕС puts on the board: mandates (чл. 19, ал. 2; чл. 23, т. 12а), a professional manager's contract (чл. 19, ал. 8–9), the yearly assembly (чл. 12), the register (чл. 47е). */
 class DutyRemindersTest extends TestCase
 {
     use CreatesTenants, RefreshDatabase, SavesBuildings;
@@ -44,6 +46,7 @@ class DutyRemindersTest extends TestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
+        CarbonImmutable::setTestNow();
         parent::tearDown();
     }
 
@@ -236,5 +239,94 @@ class DutyRemindersTest extends TestCase
 
         $this->artisan('duties:remind')->expectsOutput('Deadlines reminded about: 1.')->assertSuccessful();
         Notification::assertSentToTimes($this->admin, DutyReminderNotification::class, 1);
+    }
+
+    // ---- the register (чл. 47е) ---------------------------------------------------------------------------------
+
+    private function election(string $on): Assembly
+    {
+        return $this->inTenant($this->tenant, fn () => Assembly::create([
+            'building_id' => $this->building->id, 'type' => 'regular', 'template' => AssemblyTemplate::BoardElection->value, 'status' => 'closed',
+            'scheduled_at' => $on.' 18:00', 'location' => 'Вход А',
+        ]));
+    }
+
+    private function travelTo(string $date): void
+    {
+        Carbon::setTestNow($date.' 09:00');
+        CarbonImmutable::setTestNow($date.' 09:00');
+    }
+
+    public function test_the_first_entry_is_due_a_month_after_the_election_until_it_is_handed_in(): void
+    {
+        $this->assertSame([], $this->due(DutyReminders::REGISTRY), 'no election yet: nothing to report');
+
+        $this->election('2026-06-05');
+        $due = $this->due(DutyReminders::REGISTRY);
+
+        $this->assertCount(1, $due);
+        $this->assertSame('registry', $due[0]['key']);
+        $this->assertSame('2026-07-05', $due[0]['date']->toDateString());
+        $this->assertSame(20, $due[0]['params']['days']);
+        $this->assertSame('05.06.2026', $due[0]['params']['since']);
+
+        $this->travelTo('2026-07-06');
+        $this->assertSame('registry_overdue', $this->due(DutyReminders::REGISTRY)[0]['key']);
+
+        $this->inTenant($this->tenant, fn () => $this->building->update(['registry_submitted_on' => today()]));
+        $this->assertSame([], $this->due(DutyReminders::REGISTRY), 'handed in');
+    }
+
+    public function test_a_change_after_the_entry_is_due_within_14_days_of_it(): void
+    {
+        $this->inTenant($this->tenant, fn () => $this->building->update(['registry_code' => 'СО-001', 'registered_on' => '2026-06-01', 'registry_submitted_on' => '2026-05-20']));
+        $this->assertSame([], $this->due(DutyReminders::REGISTRY), 'entered, nothing changed since');
+
+        $this->officer(OfficerPosition::Cashier, null);           // a new cashier today, 15.06
+        $due = $this->due(DutyReminders::REGISTRY);
+
+        $this->assertCount(1, $due);
+        $this->assertSame('registry_change', $due[0]['key']);
+        $this->assertSame('2026-06-29', $due[0]['date']->toDateString(), '14 days from the change');
+        $this->assertSame('15.06.2026', $due[0]['params']['since']);
+
+        $this->travelTo('2026-06-30');
+        $this->assertSame('registry_change_overdue', $this->due(DutyReminders::REGISTRY)[0]['key']);
+
+        // Handed in after the change: no more waiting on the board, even before the municipality enters it.
+        $this->inTenant($this->tenant, fn () => $this->building->update(['registry_submitted_on' => today()]));
+        $this->assertSame([], $this->due(DutyReminders::REGISTRY));
+    }
+
+    public function test_the_registry_deadline_is_reminded_at_the_start_a_week_before_and_once_late(): void
+    {
+        Notification::fake();
+        $this->election('2026-06-05');                           // deadline 05.07
+        $run = fn () => $this->inTenant($this->tenant, fn () => app(DutyReminders::class)->run());
+
+        $this->assertSame(1, $run(), 'at the start');
+        $this->assertSame(0, $run());
+
+        $this->travelTo('2026-06-28');
+        $this->assertSame(1, $run(), 'a week before');
+        $this->assertSame(0, $run());
+
+        $this->travelTo('2026-07-06');
+        $this->assertSame(1, $run(), 'late');
+        $this->travelTo('2026-07-20');
+        $this->assertSame(0, $run(), 'late is said once');
+
+        Notification::assertSentToTimes($this->admin, DutyReminderNotification::class, 3);
+    }
+
+    public function test_the_reminder_names_the_deadline_and_the_fine(): void
+    {
+        $this->election('2026-06-05');
+
+        $this->actingAs($this->admin)->get($this->url())->assertInertia(fn (Assert $p) => $p
+            ->where('stats.duties', fn ($d) => collect($d)->contains(fn ($x) => str_contains($x['text'], 'Вписване на управителния съвет') && str_contains($x['text'], '05.07.2026'))));
+
+        $body = __('notifications.duty.registry.body', ['building' => 'Блок 1', 'since' => '05.06.2026', 'days' => 20, 'date' => '05.07.2026']);
+        $this->assertStringContainsString('глобен', $body);
     }
 }

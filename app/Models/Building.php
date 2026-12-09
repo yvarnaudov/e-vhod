@@ -35,13 +35,13 @@ class Building extends Model
 
     protected $fillable = [
         'name', 'address', 'city', 'postal_code', 'notes',
-        'cadastre_id', 'bulstat', 'board_email', 'registry_code', 'registered_on', 'registry_submitted_on', 'registry_submitted_no', 'professional_manager', 'manager_contract_from', 'manager_contract_to', 'manager_contract_reminded_for', 'assembly_reminded_for',
+        'cadastre_id', 'bulstat', 'board_email', 'registry_code', 'registered_on', 'registry_submitted_on', 'registry_submitted_no', 'professional_manager', 'manager_contract_from', 'manager_contract_to', 'manager_contract_reminded_for', 'assembly_reminded_for', 'registry_reminded_for',
     ];
 
     protected function casts(): array
     {
         return ['registered_on' => 'date', 'registry_submitted_on' => 'date', 'professional_manager' => 'boolean',
-            'manager_contract_from' => 'date', 'manager_contract_to' => 'date', 'manager_contract_reminded_for' => 'date', 'assembly_reminded_for' => 'date'];
+            'manager_contract_from' => 'date', 'manager_contract_to' => 'date', 'manager_contract_reminded_for' => 'date', 'assembly_reminded_for' => 'date', 'registry_reminded_for' => 'date'];
     }
 
     /** The whole the quorum and the majorities are counted against: the sum of the идеални части of the building's units, in millionths. */
