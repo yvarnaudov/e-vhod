@@ -22,7 +22,7 @@
         "laravel/tinker": "^3.0",
         "meilisearch/meilisearch-php": "^1.17",
         "minishlink/web-push": "^11.0",
-        "pragmarx/google2fa": "^8.0",
+        "pragmarx/google2fa": "^9.1",
         "tightenco/ziggy": "^2.0",
         "web-auth/webauthn-lib": "^5.3"
     },
