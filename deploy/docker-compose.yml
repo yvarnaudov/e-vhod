@@ -1,8 +1,9 @@
-# Production stack. Everything it reads comes from deploy/.env, which deploy/make-env.sh writes (it is never committed).
+# Production stack. Without APP_IMAGE it runs the published images (ghcr.io, version EVHOD_VERSION); the private deploy builds its own.
+# Everything it reads comes from deploy/.env, which deploy/make-env.sh writes (it is never committed).
 name: evhod
 
 x-app: &app
-    image: ${APP_IMAGE:-evhod:latest}
+    image: ${APP_IMAGE:-ghcr.io/yvarnaudov/e-vhod:${EVHOD_VERSION:-latest}}
     env_file: .env
     restart: unless-stopped
     volumes:
@@ -15,44 +16,24 @@ x-app: &app
             condition: service_healthy
 
 services:
-    # The public entry: the host port goes to the TLS proxy (Nginx Proxy Manager) in front of it.
-    nginx:
-        image: ${NGINX_IMAGE:-evhod-nginx:latest}
-        build:
-            context: ../
-            dockerfile: deploy/app/Dockerfile
-            target: nginx
-            args: &vite
-                VITE_APP_NAME: ${APP_NAME}
-        ports:
-            - "${APP_PORT:-8087}:80"
-        restart: unless-stopped
-        depends_on:
-            app:
-                condition: service_healthy
-        # A file nginx serves itself: says nginx answers, without depending on the app (which has its own check).
-        healthcheck:
-            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/robots.txt"]
-            interval: 10s
-            retries: 6
-            timeout: 5s
-
     app:
         <<: *app
         build:
             context: ../
             dockerfile: deploy/app/Dockerfile
             target: app
-            args: *vite
+            args:
+                VITE_APP_NAME: ${APP_NAME}
+        # The public entry: the host port goes to the TLS proxy (Nginx Proxy Manager) in front of it.
+        ports:
+            - "${APP_PORT:-8087}:8080"
         mem_limit: 768m
-        environment:
-            PHP_CLI_SERVER_WORKERS: 8
         # The site's own address points at this server (Nginx Proxy Manager on 443), not at the public IP: behind a router without
         # NAT loopback the app could not reach itself, and the ePay connection check ("Проверка на връзката") would hang.
         extra_hosts:
             - "${APP_DOMAIN:?APP_DOMAIN is required}:host-gateway"
         healthcheck:
-            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/up"]
             interval: 10s
             retries: 6
             timeout: 5s

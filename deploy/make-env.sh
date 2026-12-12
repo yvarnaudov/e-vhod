@@ -1,15 +1,23 @@
 #!/bin/sh
 # Writes deploy/.env, the one file the production stack reads. Secrets come from the environment (the workflow gives
 # them from GitHub secrets); nothing here is committed. Run by hand the same way:
-#   APP_DOMAIN=example.com APP_KEY=base64:... DB_PASSWORD=... sh deploy/make-env.sh
+#   APP_DOMAIN=example.com sh deploy/make-env.sh
+# APP_KEY and DB_PASSWORD, when not given, are kept from the existing deploy/.env, or generated the first time.
 set -eu
 
 : "${APP_DOMAIN:?APP_DOMAIN is required (the address the site is served on, without https://)}"
-: "${APP_KEY:?APP_KEY is required (php artisan key:generate --show)}"
-: "${DB_PASSWORD:?DB_PASSWORD is required}"
 
 DOMAIN="$APP_DOMAIN"
 OUT="$(dirname "$0")/.env"
+
+old() { [ -f "$OUT" ] && sed -n "s/^$1=//p" "$OUT" | head -n 1 || true; }
+APP_KEY="${APP_KEY:-$(old APP_KEY)}"
+DB_PASSWORD="${DB_PASSWORD:-$(old DB_PASSWORD)}"
+VAPID_PUBLIC_KEY="${VAPID_PUBLIC_KEY:-$(old VAPID_PUBLIC_KEY)}"
+VAPID_PRIVATE_KEY="${VAPID_PRIVATE_KEY:-$(old VAPID_PRIVATE_KEY)}"
+EVHOD_VERSION="${EVHOD_VERSION:-$(old EVHOD_VERSION)}"
+[ -n "$APP_KEY" ] || APP_KEY="base64:$(openssl rand -base64 32)"
+[ -n "$DB_PASSWORD" ] || DB_PASSWORD="$(openssl rand -hex 16)"
 
 # Values with no quotes: docker compose reads this file as it is.
 cat > "$OUT" <<EOT
@@ -52,7 +60,7 @@ QUEUE_CONNECTION=redis
 BROADCAST_CONNECTION=log
 FILESYSTEM_DISK=local
 
-# Behind nginx and the TLS proxy. Narrow this to their addresses if you know them.
+# Behind the TLS proxy. Narrow this to their addresses if you know them.
 TRUSTED_PROXIES=*
 
 # Global search in the database; Meilisearch is not part of this stack.
@@ -77,6 +85,8 @@ VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
 
 # Read by docker compose, not by the app.
 APP_PORT=${APP_PORT:-8087}
+# Which published image to run (a version such as 0.1.4, or latest). Ignored when APP_IMAGE is set.
+EVHOD_VERSION=${EVHOD_VERSION:-latest}
 EOT
 chmod 600 "$OUT"
-echo "Wrote $OUT"
+echo "Wrote $OUT (APP_KEY and DB_PASSWORD are in it: back it up, without APP_KEY the encrypted data cannot be read)"

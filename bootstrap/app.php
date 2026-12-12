@@ -27,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Behind nginx and a TLS proxy in production: without this the app would build http:// links and drop the real client address.
+        // Behind a TLS proxy in production: without this the app would build http:// links and drop the real client address.
         $middleware->trustProxies(at: env('TRUSTED_PROXIES') === '*' ? '*' : array_filter(explode(',', (string) env('TRUSTED_PROXIES', ''))));
 
         // ePay signs the exact values it sends: nothing may trim them or turn an empty one into null before the signature is checked.

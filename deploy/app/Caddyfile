@@ -1,0 +1,48 @@
+# FrankenPHP (Caddy + PHP in one process). Plain HTTP on 8080: the TLS proxy in front of it terminates HTTPS.
+{
+	auto_https off
+	admin off
+	frankenphp
+}
+
+:8080 {
+	root * /app/public
+	encode zstd gzip
+
+	# The largest upload is 10 MB (php.ini allows a little more).
+	request_body {
+		max_size 32MB
+	}
+
+	# Dotfiles (.htaccess, …) are never served.
+	@dotfiles {
+		path /.*
+		not path /.well-known/*
+	}
+	respond @dotfiles 404
+
+	# Vite output carries a hash in its name, so it can be kept for a year.
+	# Only for files that exist: an answer from the app (a 404, say) must not be cached for a year.
+	@build {
+		path /build/*
+		file {path}
+	}
+	header @build Cache-Control "public, max-age=31536000, immutable"
+
+	# Icons keep their names, the service worker and the offline page must always be asked about (a 304 when unchanged).
+	@revalidate {
+		path /icons/* /sw.js /offline.html
+		file {path}
+	}
+	header @revalidate Cache-Control "no-cache"
+
+	@static {
+		path /favicon.ico /favicon.svg /robots.txt
+		file {path}
+	}
+	header @static Cache-Control "public, max-age=604800"
+
+	# Files in public/ are served as they are, everything else is the app. Uploaded documents are private:
+	# they live outside public/ and go through the app, with a permission check.
+	php_server
+}

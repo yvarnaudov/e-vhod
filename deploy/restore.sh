@@ -34,7 +34,7 @@ read -r answer
 [ "$answer" = "restore" ] || { echo "Nothing changed."; exit 1; }
 
 # Nothing may write while the data is swapped. The database stays up.
-$COMPOSE stop nginx app queue scheduler
+$COMPOSE stop app queue scheduler
 
 # The dump drops and recreates every table it holds.
 plain "$DB_FILE" | $COMPOSE exec -T -e "MYSQL_PWD=$DB_PASSWORD" mysql sh -c "gunzip | mysql -u '$DB_USERNAME' --default-character-set=utf8mb4 '$DB_DATABASE'"
