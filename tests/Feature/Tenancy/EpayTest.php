@@ -27,6 +27,7 @@ use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -132,7 +133,7 @@ class EpayTest extends TestCase
         $this->charge('2026-12', 2500);
 
         $this->init([])->assertOk()->assertJson([
-            'STATUS' => '00', 'IDN' => $this->unit->payment_code, 'AMOUNT' => '2500', 'SHORTDESC' => 'Апартамент 7', 'VALIDTO' => '20261210',
+            'STATUS' => '00', 'IDN' => $this->unit->payment_code, 'AMOUNT' => '2500', 'SHORTDESC' => 'Апартамент 7', 'VALIDTO' => max(today(), Carbon::parse('2026-12-10'))->format('Ymd'),
         ])->assertJsonMissingPath('INVOICES')
             ->assertJsonPath('LONGDESC', fn (string $text) => str_contains($text, 'Блок 12') && str_contains($text, 'Такса 2026-12'));
     }
