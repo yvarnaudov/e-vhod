@@ -25,6 +25,31 @@ const missing = computed(() => (props.details?.registry.missing ?? []).map((key)
 const help = reactive({});
 const toggle = (key) => (help[key] = !help[key]);
 
+// Handing it in electronically: the signed package goes to the municipality through ССЕВ. The subject and the text of the message are
+// written from the building here, to be copied into ССЕВ; a change after the entry has its own wording.
+const SSEV_URL = 'https://edelivery.egov.bg/';
+const change = computed(() => props.details?.registry.state === 'changed');
+const place = computed(() => [props.building.address, props.building.city].filter(filled).join(', '));
+const ssevSubject = computed(() => t(change.value ? 'buildings.ssev_subject_change' : 'buildings.ssev_subject', { address: place.value }));
+const ssevBody = computed(() =>
+    t(change.value ? 'buildings.ssev_body_change' : 'buildings.ssev_body', {
+        address: place.value,
+        date: props.details?.registry.election?.date ?? '…',
+        email: filled(r.value?.board_email) ? r.value.board_email : '…',
+    }),
+);
+const recipient = computed(() => (filled(props.building.city) ? t('buildings.ssev_recipient_city', { city: props.building.city }) : t('buildings.ssev_recipient_any')));
+const copied = reactive({});
+async function copy(key, text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        copied[key] = true;
+        setTimeout(() => (copied[key] = false), 2000);
+    } catch {
+        copied[key] = false;
+    }
+}
+
 const field = 'mt-1 block h-11 w-full rounded-md border-control bg-paper-2 text-sm text-ink sm:h-10';
 const label = 'block text-sm font-medium text-ink';
 const section = 'border-t border-rule py-4 first:border-t-0 first:pt-0';
@@ -139,6 +164,43 @@ const helpButton = 'inline-flex size-8 shrink-0 items-center justify-center roun
                     </div>
                     <p :class="hint">{{ t('buildings.registry_step_package_hint') }}</p>
                     <p v-if="details.registry.deadline && details.registry.deadline_kind !== 'change'" class="mt-1 text-[0.8125rem] font-medium" :class="details.registry.deadline_late ? 'text-error' : 'text-ink'">{{ t(details.registry.deadline_late ? 'buildings.registry_deadline_late' : 'buildings.registry_deadline', { date: details.registry.deadline }) }}</p>
+                    <!-- Handing it in electronically (ССЕВ), step by step; folded so the paper way stays as short as it was. -->
+                    <button type="button" class="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline sm:min-h-8" :aria-expanded="!!help.ssev" aria-controls="rg-ssev" @click="toggle('ssev')">
+                        {{ t('buildings.ssev_toggle') }}
+                    </button>
+                    <div v-if="help.ssev" id="rg-ssev" class="mt-2 rounded-md bg-paper-3 px-4 py-3 text-sm text-ink">
+                        <ol class="list-decimal space-y-2 ps-5">
+                            <li>{{ t('buildings.ssev_step_package') }}</li>
+                            <li>{{ t('buildings.ssev_step_sign') }}</li>
+                            <li>
+                                {{ t('buildings.ssev_step_login') }}
+                                <a :href="SSEV_URL" target="_blank" rel="noopener" class="font-medium text-link hover:underline">edelivery.egov.bg</a>
+                            </li>
+                            <li>{{ t('buildings.ssev_step_message', { recipient }) }}</li>
+                            <li>
+                                {{ t('buildings.ssev_step_text') }}
+                                <div class="mt-2 space-y-2">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-[0.8125rem] font-medium text-ink-2">{{ t('buildings.ssev_subject_label') }}</span>
+                                            <button type="button" :class="[action, '!min-h-8 !px-3 text-[0.8125rem]']" @click="copy('subject', ssevSubject)">{{ copied.subject ? t('buildings.ssev_copied') : t('buildings.ssev_copy') }}</button>
+                                        </div>
+                                        <p class="mt-1 rounded border border-rule bg-paper px-3 py-2">{{ ssevSubject }}</p>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-[0.8125rem] font-medium text-ink-2">{{ t('buildings.ssev_body_label') }}</span>
+                                            <button type="button" :class="[action, '!min-h-8 !px-3 text-[0.8125rem]']" @click="copy('body', ssevBody)">{{ copied.body ? t('buildings.ssev_copied') : t('buildings.ssev_copy') }}</button>
+                                        </div>
+                                        <p class="mt-1 whitespace-pre-line rounded border border-rule bg-paper px-3 py-2">{{ ssevBody }}</p>
+                                    </div>
+                                </div>
+                                <span class="sr-only" aria-live="polite">{{ copied.subject || copied.body ? t('buildings.ssev_copied') : '' }}</span>
+                            </li>
+                            <li>{{ t('buildings.ssev_step_number') }}</li>
+                        </ol>
+                        <p :class="[hint, 'mt-3']">{{ t('buildings.ssev_note') }}</p>
+                    </div>
                     <div class="mt-3 grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
                         <!-- Printed from what is saved, not from the draft. -->
                         <a :href="route('tenant.buildings.registry.package', { building: building.id })" target="_blank" rel="noopener" :class="primaryAction">{{ t('buildings.registry_package') }}</a>

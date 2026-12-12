@@ -251,7 +251,7 @@ class DutyRemindersTest extends TestCase
         ]));
     }
 
-    private function travelTo(string $date): void
+    private function setToday(string $date): void
     {
         Carbon::setTestNow($date.' 09:00');
         CarbonImmutable::setTestNow($date.' 09:00');
@@ -270,7 +270,7 @@ class DutyRemindersTest extends TestCase
         $this->assertSame(20, $due[0]['params']['days']);
         $this->assertSame('05.06.2026', $due[0]['params']['since']);
 
-        $this->travelTo('2026-07-06');
+        $this->setToday('2026-07-06');
         $this->assertSame('registry_overdue', $this->due(DutyReminders::REGISTRY)[0]['key']);
 
         $this->inTenant($this->tenant, fn () => $this->building->update(['registry_submitted_on' => today()]));
@@ -290,7 +290,7 @@ class DutyRemindersTest extends TestCase
         $this->assertSame('2026-06-29', $due[0]['date']->toDateString(), '14 days from the change');
         $this->assertSame('15.06.2026', $due[0]['params']['since']);
 
-        $this->travelTo('2026-06-30');
+        $this->setToday('2026-06-30');
         $this->assertSame('registry_change_overdue', $this->due(DutyReminders::REGISTRY)[0]['key']);
 
         // Handed in after the change: no more waiting on the board, even before the municipality enters it.
@@ -307,13 +307,13 @@ class DutyRemindersTest extends TestCase
         $this->assertSame(1, $run(), 'at the start');
         $this->assertSame(0, $run());
 
-        $this->travelTo('2026-06-28');
+        $this->setToday('2026-06-28');
         $this->assertSame(1, $run(), 'a week before');
         $this->assertSame(0, $run());
 
-        $this->travelTo('2026-07-06');
+        $this->setToday('2026-07-06');
         $this->assertSame(1, $run(), 'late');
-        $this->travelTo('2026-07-20');
+        $this->setToday('2026-07-20');
         $this->assertSame(0, $run(), 'late is said once');
 
         Notification::assertSentToTimes($this->admin, DutyReminderNotification::class, 3);
