@@ -14,7 +14,7 @@
         "php": "^8.3",
         "bacon/bacon-qr-code": "^3.0",
         "barryvdh/laravel-dompdf": "^3.1",
-        "inertiajs/inertia-laravel": "^2.0",
+        "inertiajs/inertia-laravel": "^3.8",
         "laravel-lang/lang": "^11.0",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.0",
@@ -22,7 +22,7 @@
         "laravel/tinker": "^3.0",
         "meilisearch/meilisearch-php": "^1.17",
         "minishlink/web-push": "^11.0",
-        "pragmarx/google2fa": "^8.0",
+        "pragmarx/google2fa": "^9.1",
         "tightenco/ziggy": "^2.0",
         "web-auth/webauthn-lib": "^5.3"
     },
@@ -35,7 +35,7 @@
         "laravel/sail": "^1.69",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^12.5.12"
+        "phpunit/phpunit": "^13.5"
     },
     "autoload": {
         "psr-4": {
