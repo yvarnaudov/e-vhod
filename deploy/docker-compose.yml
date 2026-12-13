@@ -1,11 +1,13 @@
-# Production stack. Without APP_IMAGE it runs the published images (ghcr.io, version EVHOD_VERSION); the private deploy builds its own.
-# Everything it reads comes from deploy/.env, which deploy/make-env.sh writes (it is never committed).
+# Production stack. Without APP_IMAGE it runs the published image (ghcr.io, version EVHOD_VERSION); the private deploy builds its own.
+# Settings: .env next to this file (never committed; docs/SELF-HOSTING.md). Required: APP_DOMAIN, APP_KEY, DB_PASSWORD.
+# Everything else has a default in the image; put a line in .env only for what you want to change.
 name: evhod
 
 x-app: &app
     image: ${APP_IMAGE:-ghcr.io/yvarnaudov/e-vhod:${EVHOD_VERSION:-latest}}
-    env_file: .env
     restart: unless-stopped
+    # Only what you want to change: the image has the defaults (deploy/app/Dockerfile, ENV).
+    env_file: .env
     volumes:
         # Documents and expense invoices. Shared by every role that writes files.
         - storage:/app/storage/app
@@ -23,7 +25,7 @@ services:
             dockerfile: deploy/app/Dockerfile
             target: app
             args:
-                VITE_APP_NAME: ${APP_NAME}
+                VITE_APP_NAME: ${APP_NAME:-еВход}
         # The public entry: the host port goes to the TLS proxy (Nginx Proxy Manager) in front of it.
         ports:
             - "${APP_PORT:-8087}:8080"
@@ -35,6 +37,8 @@ services:
         healthcheck:
             test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/up"]
             interval: 10s
+            # The migrations run first (entrypoint.sh): a long one on an update must not count as a failure.
+            start_period: 300s
             retries: 6
             timeout: 5s
 
@@ -42,6 +46,9 @@ services:
     queue:
         <<: *app
         command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+        depends_on: &after-app
+            app:
+                condition: service_healthy
         mem_limit: 512m
         stop_grace_period: 60s
         # The worker process is there (`queue:work` exits by itself when it fails, and Docker then restarts it).
@@ -56,6 +63,7 @@ services:
     scheduler:
         <<: *app
         command: ["php", "artisan", "schedule:work"]
+        depends_on: *after-app
         mem_limit: 256m
         healthcheck:
             test: ["CMD-SHELL", "pgrep -f 'artisan schedule:work' > /dev/null"]
@@ -67,9 +75,9 @@ services:
     mysql:
         image: mysql:8.4
         environment:
-            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
-            MYSQL_DATABASE: ${DB_DATABASE}
-            MYSQL_USER: ${DB_USERNAME}
+            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required in .env}
+            MYSQL_DATABASE: ${DB_DATABASE:-evhod}
+            MYSQL_USER: ${DB_USERNAME:-evhod}
             MYSQL_PASSWORD: ${DB_PASSWORD}
         volumes:
             - mysql:/var/lib/mysql

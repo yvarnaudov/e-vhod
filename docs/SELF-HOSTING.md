@@ -1,8 +1,8 @@
 # Инсталация на собствен сървър
 
-Тази страница е за всеки, който иска да пусне еВход на свой сървър, например фирма за управление, сдружение или община. Нужни са само Docker и два малки файла. Не се изгражда нищо: готовият имидж се тегли от ghcr.io.
+Тази страница е за всеки, който иска да пусне еВход на свой сървър, например фирма за управление, сдружение или община. Нужни са само Docker, файлът `docker-compose.yml` и `.env` с три реда. Не се изгражда нищо: готовият имидж се тегли от ghcr.io.
 
-> English summary: Docker with Compose, a domain and an HTTPS reverse proxy. Download `docker-compose.yml` and `make-env.sh` from `deploy/`, run `APP_DOMAIN=… sh make-env.sh` (it generates the secrets), then `docker compose up -d --wait` and `docker compose exec -T app php artisan migrate --force`. One image (FrankenPHP: web server and PHP together) is published on ghcr.io for every version; no build, no git clone.
+> English summary: Docker with Compose, a domain and an HTTPS reverse proxy. Download `deploy/docker-compose.yml`, write a `.env` next to it with `APP_DOMAIN`, `APP_KEY` and `DB_PASSWORD` (every other setting has a default in the image; .env holds only what you change), then `docker compose up -d --wait`. The app migrates the database itself when it starts. One image (FrankenPHP: web server and PHP together) is published on ghcr.io for every version; no build, no git clone.
 
 ## Какво ви трябва
 
@@ -11,39 +11,45 @@
 - **HTTPS обратен прокси** на същия сървър, например Caddy, Nginx Proxy Manager или Traefik. HTTPS е задължителен: приложението за телефон (PWA) и push известията не работят без него.
 - По желание: **SMTP** за имейли (покани, напомняния, съобщения).
 
-## 1. Изтеглете двата файла
+## 1. Изтеглете compose файла
 
 ```sh
 mkdir evhod && cd evhod
 curl -fsSLO https://raw.githubusercontent.com/yvarnaudov/e-vhod/main/deploy/docker-compose.yml
-curl -fsSLO https://raw.githubusercontent.com/yvarnaudov/e-vhod/main/deploy/make-env.sh
 ```
 
-## 2. Запишете настройките
+## 2. Запишете настройките в `.env`
 
 ```sh
-APP_DOMAIN=evhod.example.bg sh make-env.sh
+cat > .env <<EOF
+APP_DOMAIN=evhod.example.bg
+APP_KEY=base64:$(openssl rand -base64 32)
+DB_PASSWORD=$(openssl rand -hex 16)
+EOF
+chmod 600 .env
 ```
 
-Скриптът сам генерира `APP_KEY` и паролата на базата и ги записва в `.env`, единствения файл с настройки. Скриптът не го добавя в git. **Запазете копие на `.env`:** без `APP_KEY` криптираните данни не могат да се прочетат. Ако пуснете скрипта отново, тайните се запазват. По желание подайте и:
+Сменете домейна с вашия. Ключът и паролата се генерират в момента. Всичко останало има стойност по подразбиране в имиджа. В `.env` пишете само това, което искате да промените. **Пазете копие на `.env` извън сървъра:** без `APP_KEY` криптираните данни не могат да се прочетат, а без `DB_PASSWORD` не можете да влезете в базата.
+
+Най-честите неща, които хората променят:
 
 | Променлива | За какво |
 |---|---|
-| `EVHOD_VERSION` | Коя версия да работи, например `0.1.4`. По подразбиране `latest`, най-новата. За production е по-спокойно да фиксирате версия. |
+| `EVHOD_VERSION` | Коя версия да работи, например `0.1.6`. По подразбиране `latest`, най-новата. За production е по-спокойно да фиксирате версия. |
 | `APP_PORT` | Порт, на който слуша приложението (по подразбиране `8087`). Проксито пренасочва към него. |
 | `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | Изпращане на имейли. Без тях писмата само се записват в лога. |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT_EMAIL` | Push известия на телефона (вижте стъпка 6). |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Push известия на телефона (вижте стъпка 6). |
+| `EVERYTHING_FREE=false` | Включва ограниченията по планове, ако искате да ги ползвате. По подразбиране всичко е включено за всички. |
 
-Пример: `APP_DOMAIN=evhod.example.bg EVHOD_VERSION=0.1.4 MAIL_MAILER=smtp MAIL_HOST=… sh make-env.sh`.
+След промяна в `.env` пуснете `docker compose up -d --wait`: контейнерите се създават наново с новите стойности. Ако в стойност има `$`, оградете я с единични кавички: `MAIL_PASSWORD='a$b'`.
 
 ## 3. Стартирайте
 
 ```sh
 docker compose up -d --wait
-docker compose exec -T app php artisan migrate --force
 ```
 
-Първият път Docker тегли имиджа. `--wait` чака всички контейнери да минат проверката си за здраве: `app`, `queue`, `scheduler`, `mysql` и `redis`. `queue` и `scheduler` трябва да работят винаги. Те изпращат писмата и начисляват месечните такси.
+Първият път Docker тегли имиджа. Базата данни се подготвя сама: при всяко стартиране приложението пуска миграциите, преди да започне да отговаря. `--wait` чака всички контейнери да минат проверката си за здраве: `app`, `queue`, `scheduler`, `mysql` и `redis`. `queue` и `scheduler` трябва да работят винаги. Те изпращат писмата и начисляват месечните такси.
 
 ## 4. HTTPS прокси
 
@@ -76,20 +82,19 @@ docker compose exec app php artisan platform:make-admin вие@example.bg
 docker compose exec app php artisan webpush:vapid
 ```
 
-Добавете двата ключа в стъпка 2 (`VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… APP_DOMAIN=… sh make-env.sh`) и пуснете отново `up -d`. Генерирайте ги **само веднъж**: нова двойка ключове изключва всички абонирани телефони.
+Командата отпечатва двата реда за `.env`. Добавете ги и пуснете отново `up -d --wait`. Може и наведнъж: `docker compose exec -T app php artisan webpush:vapid | grep ^VAPID_ >> .env`. Генерирайте ги **само веднъж**: нова двойка ключове изключва всички абонирани телефони.
 
 ## Обновяване
 
-Направете резервно копие **преди** обновяване. После изберете версия и стартирайте:
+Направете резервно копие **преди** обновяване. Ако сте фиксирали версия, сменете `EVHOD_VERSION` в `.env`. После:
 
 ```sh
-APP_DOMAIN=evhod.example.bg EVHOD_VERSION=0.1.5 sh make-env.sh
+curl -fsSLO https://raw.githubusercontent.com/yvarnaudov/e-vhod/main/deploy/docker-compose.yml
 docker compose pull
 docker compose up -d --wait
-docker compose exec -T app php artisan migrate --force
 ```
 
-С `EVHOD_VERSION=latest` (по подразбиране) пропуснете първия ред. Списъкът с версиите е в [Releases](https://github.com/yvarnaudov/e-vhod/releases).
+Първият ред взема новия compose файл, ако версията е променила настройка или услуга. Вашият `.env` остава същият. Миграциите към новата версия минават сами при стартиране. Списъкът с версиите е в [Releases](https://github.com/yvarnaudov/e-vhod/releases).
 
 ## Резервни копия
 

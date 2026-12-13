@@ -28,6 +28,7 @@ COMPOSE="docker compose -f $HERE/docker-compose.yml"
 set -a
 . "$HERE/.env"
 set +a
+DB_DATABASE=${DB_DATABASE:-evhod} DB_USERNAME=${DB_USERNAME:-evhod}
 
 printf 'This replaces the database and the uploaded files on this server. Type "restore" to go on: '
 read -r answer

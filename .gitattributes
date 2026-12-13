@@ -13,6 +13,7 @@ CHANGELOG.md export-ignore
 # Not part of the public repository (scripts/publish-public.sh exports with `git archive`, which leaves these out).
 # Public-only files live in /opensource and are put in place by the script.
 /CLAUDE.md export-ignore
+/.claude export-ignore
 /docs/DEPLOY.md export-ignore
 /docs/OPERATIONS.md export-ignore
 /docs/PUBLISHING.md export-ignore

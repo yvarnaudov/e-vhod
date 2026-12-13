@@ -34,7 +34,7 @@ Thumbs.db
 # Hallmark design notes (brand spec, log, audit screenshots)
 /.hallmark/
 
-# Production environment written by deploy/make-env.sh
+# Production environment (docs/SELF-HOSTING.md; the deploy workflow writes it)
 /deploy/.env
 
 # Local tool state (coding agents, browser automation)

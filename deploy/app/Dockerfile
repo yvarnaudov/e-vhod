@@ -40,6 +40,27 @@ RUN chmod -R a+rX /app \
 
 COPY --chmod=755 deploy/app/entrypoint.sh /entrypoint.sh
 
+# Defaults for the docker-compose.yml stack, where Laravel's own (config/*.php) do not fit. Anything set in .env wins.
+# APP_URL and MAIL_FROM_ADDRESS follow from APP_DOMAIN (entrypoint.sh).
+ENV APP_NAME=еВход \
+    APP_LOCALE=bg \
+    APP_FALLBACK_LOCALE=bg \
+    APP_FAKER_LOCALE=bg_BG \
+    LOG_CHANNEL=stderr \
+    LOG_LEVEL=info \
+    DB_CONNECTION=mysql \
+    DB_HOST=mysql \
+    DB_DATABASE=evhod \
+    DB_USERNAME=evhod \
+    REDIS_HOST=redis \
+    SESSION_DRIVER=redis \
+    SESSION_SECURE_COOKIE=true \
+    CACHE_STORE=redis \
+    QUEUE_CONNECTION=redis \
+    TRUSTED_PROXIES=* \
+    MAIL_LOG_CHANNEL=mail \
+    MAIL_PORT=587
+
 USER www-data
 
 ENTRYPOINT ["/entrypoint.sh"]

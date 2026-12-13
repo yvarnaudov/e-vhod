@@ -14,10 +14,11 @@ DIR="${BACKUP_DIR:-/var/backups/evhod}"
 KEEP="${KEEP_DAYS:-14}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
-# The database user and name come from the same file the stack uses.
+# The database password comes from the same file the stack uses.
 set -a
 . "$HERE/.env"
 set +a
+DB_DATABASE=${DB_DATABASE:-evhod} DB_USERNAME=${DB_USERNAME:-evhod}
 
 umask 077
 mkdir -p "$DIR"
